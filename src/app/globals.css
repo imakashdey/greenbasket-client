@@ -8,16 +8,16 @@
   }
 
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #fafafa;
+    color: #09090b;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: color 200ms, background-color 200ms;
+    transition: color 200ms ease, background-color 200ms ease;
   }
 
   .dark body {
-    background-color: #020617;
-    color: #f1f5f9;
+    background-color: #000000;
+    color: #fafafa;
   }
 
   button:not(:disabled),
@@ -31,4 +31,27 @@
   select:disabled {
     cursor: not-allowed;
   }
+}
+
+/* Pure OLED black overrides for dark mode surfaces */
+.dark .dark\:bg-slate-950 {
+  background-color: #000000 !important;
+}
+.dark .dark\:bg-slate-950\/85 {
+  background-color: rgba(0, 0, 0, 0.85) !important;
+}
+.dark .dark\:bg-slate-900 {
+  background-color: #0a0a0a !important;
+}
+.dark .dark\:bg-slate-800 {
+  background-color: #141414 !important;
+}
+.dark .dark\:border-slate-800 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.dark .dark\:border-slate-800\/80 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+.dark .dark\:border-slate-700 {
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }

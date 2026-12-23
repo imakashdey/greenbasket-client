@@ -22,7 +22,7 @@ import { useCart } from '@/context/CartContext';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { totalQuantity } = useCart();
+  const { totalQuantity, setDrawerOpen } = useCart();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -133,8 +133,9 @@ export default function Navbar() {
             {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
-          <Link
-            href="/cart"
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
             aria-label="Shopping Cart"
             className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800"
           >
@@ -144,7 +145,7 @@ export default function Navbar() {
                 {totalQuantity}
               </span>
             )}
-          </Link>
+          </button>
 
           {user ? (
             <div className="relative ml-1" ref={dropdownRef}>
@@ -232,8 +233,9 @@ export default function Navbar() {
           >
             {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
-          <Link
-            href="/cart"
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
             aria-label="Cart"
             className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-200"
           >
@@ -243,7 +245,7 @@ export default function Navbar() {
                 {totalQuantity}
               </span>
             )}
-          </Link>
+          </button>
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Menu"

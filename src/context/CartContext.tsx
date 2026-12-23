@@ -11,6 +11,8 @@ interface CartContextType {
   totalQuantity: number;
   totalPrice: number;
   loading: boolean;
+  drawerOpen: boolean;
+  setDrawerOpen: (open: boolean) => void;
   fetchCart: () => Promise<void>;
   addToCart: (productId: string, quantity?: number) => Promise<void>;
   updateQuantity: (productId: string, quantity: number) => Promise<void>;
@@ -32,6 +34,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [items, setItems] = useState<ICartItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const fetchCart = useCallback(async () => {
     if (!user) {
@@ -65,7 +68,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       await api.post('/cart/add', { productId, quantity });
       await fetchCart();
-      toast.success('Added to cart!');
+      setDrawerOpen(true);
+      toast.success('Added to basket!');
     } catch (error: unknown) {
       const message = (error as ApiError).response?.data?.message;
       toast.error(message || 'Failed to add to cart');
@@ -113,6 +117,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         totalQuantity,
         totalPrice,
         loading,
+        drawerOpen,
+        setDrawerOpen,
         fetchCart,
         addToCart,
         updateQuantity,
