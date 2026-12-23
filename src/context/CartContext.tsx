@@ -63,7 +63,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      await api.post('/cart', { productId, quantity });
+      await api.post('/cart/add', { productId, quantity });
       await fetchCart();
       toast.success('Added to cart!');
     } catch (error: unknown) {
@@ -96,7 +96,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = async () => {
     try {
-      await api.delete('/cart');
+      await api.delete('/cart/clear');
       setItems([]);
     } catch {
       setItems([]);
