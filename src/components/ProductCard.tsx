@@ -1,9 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { ShoppingBag, Store, Eye } from 'lucide-react';
+import { ShoppingBag, Store, Eye, Loader2 } from 'lucide-react';
 import { IProduct } from '@/types';
 import { useCart } from '@/context/CartContext';
 
@@ -14,6 +15,7 @@ interface ProductCardProps {
 
 export default function ProductCard({ product, showViewDetails = false }: ProductCardProps) {
   const { addToCart } = useCart();
+  const [adding, setAdding] = useState(false);
 
   const hasDiscount = Boolean(
     product.discountedPrice && product.discountedPrice > 0 && product.discountedPrice < product.price
@@ -24,11 +26,21 @@ export default function ProductCard({ product, showViewDetails = false }: Produc
     : 0;
   const inStock = product.stock > 0;
 
+  const handleAdd = async () => {
+    if (!inStock || adding) return;
+    setAdding(true);
+    try {
+      await addToCart(product._id, 1);
+    } finally {
+      setAdding(false);
+    }
+  };
+
   return (
     <motion.div
-      whileHover={{ y: -4 }}
+      whileHover={{ y: -5 }}
       transition={{ duration: 0.2 }}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:shadow-lg dark:border-slate-800 dark:bg-slate-900"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-shadow hover:border-emerald-500/40 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900"
     >
       <Link
         href={`/products/${product._id}`}
@@ -49,7 +61,7 @@ export default function ProductCard({ product, showViewDetails = false }: Produc
         <span
           className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold shadow-sm ${
             inStock
-              ? 'bg-white/90 text-emerald-700 dark:bg-slate-950/85 dark:text-emerald-400'
+              ? 'bg-white/95 text-emerald-700 dark:bg-slate-950/90 dark:text-emerald-400'
               : 'bg-red-600 text-white'
           }`}
         >
@@ -92,13 +104,17 @@ export default function ProductCard({ product, showViewDetails = false }: Produc
 
             <motion.button
               whileTap={{ scale: 0.94 }}
-              onClick={() => addToCart(product._id, 1)}
-              disabled={!inStock}
+              onClick={handleAdd}
+              disabled={!inStock || adding}
               aria-label={`Add ${product.name} to cart`}
-              className="flex h-9 items-center gap-1.5 rounded-xl bg-emerald-900 px-3 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+              className="flex h-9 items-center gap-1.5 rounded-xl bg-emerald-900 px-3 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-40 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Add</span>
+              {adding ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ShoppingBag className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">{adding ? 'Adding' : 'Add'}</span>
             </motion.button>
           </div>
 

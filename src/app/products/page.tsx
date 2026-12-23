@@ -1,8 +1,8 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Search, ChevronLeft, ChevronRight, PackageOpen, Tag } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, PackageOpen, Tag, ArrowUpDown } from 'lucide-react';
 import api from '@/lib/api';
 import { IProduct } from '@/types';
 import ProductCard from '@/components/ProductCard';
@@ -13,13 +13,12 @@ function ProductsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const initialSearch = searchParams.get('search') || '';
-  const initialCategory = searchParams.get('category') || 'All';
-  const initialDiscounted = searchParams.get('discountedOnly') === 'true';
+  const urlSearch = searchParams.get('search') || '';
+  const urlCategory = searchParams.get('category') || 'All';
+  const urlDiscounted = searchParams.get('discountedOnly') === 'true';
 
-  const [search, setSearch] = useState(initialSearch);
-  const [category, setCategory] = useState(initialCategory);
-  const [discountedOnly, setDiscountedOnly] = useState(initialDiscounted);
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const [sortBy, setSortBy] = useState<'newest' | 'price-asc' | 'price-desc'>('newest');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
@@ -40,9 +39,9 @@ function ProductsContent() {
       const params = new URLSearchParams();
       params.set('page', String(page));
       params.set('limit', '8');
-      if (search.trim()) params.set('search', search.trim());
-      if (category && category !== 'All') params.set('category', category);
-      if (discountedOnly) params.set('discountedOnly', 'true');
+      if (urlSearch.trim()) params.set('search', urlSearch.trim());
+      if (urlCategory && urlCategory !== 'All') params.set('category', urlCategory);
+      if (urlDiscounted) params.set('discountedOnly', 'true');
 
       const res = await api.get(`/products?${params.toString()}`);
       const list = res.data.data || [];
@@ -57,7 +56,7 @@ function ProductsContent() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, category, discountedOnly]);
+  }, [page, urlSearch, urlCategory, urlDiscounted]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -66,28 +65,35 @@ function ProductsContent() {
     return () => window.clearTimeout(timeoutId);
   }, [fetchProducts]);
 
+  const sortedProducts = useMemo(() => {
+    const list = [...products];
+    if (sortBy === 'price-asc') {
+      list.sort((a, b) => (a.discountedPrice || a.price) - (b.discountedPrice || b.price));
+    } else if (sortBy === 'price-desc') {
+      list.sort((a, b) => (b.discountedPrice || b.price) - (a.discountedPrice || a.price));
+    }
+    return list;
+  }, [products, sortBy]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPage(1);
-    syncUrl(search, category, discountedOnly);
+    syncUrl(searchInput, urlCategory, urlDiscounted);
   };
 
   const handleCategoryChange = (cat: string) => {
-    setCategory(cat);
     setPage(1);
-    syncUrl(search, cat, discountedOnly);
+    syncUrl(searchInput, cat, urlDiscounted);
   };
 
   const handleDiscountToggle = () => {
-    const next = !discountedOnly;
-    setDiscountedOnly(next);
     setPage(1);
-    syncUrl(search, category, next);
+    syncUrl(searchInput, urlCategory, !urlDiscounted);
   };
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Shop Groceries
@@ -97,23 +103,37 @@ function ProductsContent() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-72">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search name, category, store..."
               className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-4 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
             />
           </form>
 
+          <div className="relative flex items-center">
+            <ArrowUpDown className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate-400" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'newest' | 'price-asc' | 'price-desc')}
+              aria-label="Sort products"
+              className="rounded-xl border border-slate-200 bg-white py-2.5 pl-8 pr-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <option value="newest">Newest</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </div>
+
           <button
             type="button"
             onClick={handleDiscountToggle}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition ${
-              discountedOnly
+              urlDiscounted
                 ? 'border-emerald-700 bg-emerald-900 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
             }`}
@@ -131,7 +151,7 @@ function ProductsContent() {
             key={cat}
             onClick={() => handleCategoryChange(cat)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-              category === cat
+              urlCategory === cat
                 ? 'bg-emerald-900 text-white dark:bg-emerald-500 dark:text-slate-950'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
@@ -151,7 +171,7 @@ function ProductsContent() {
             />
           ))}
         </div>
-      ) : products.length === 0 ? (
+      ) : sortedProducts.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center dark:border-slate-700 dark:bg-slate-900">
           <PackageOpen className="mb-3 h-10 w-10 text-slate-400" />
           <p className="text-base font-semibold text-slate-700 dark:text-slate-200">
@@ -162,9 +182,8 @@ function ProductsContent() {
           </p>
           <button
             onClick={() => {
-              setSearch('');
-              setDiscountedOnly(false);
-              setCategory('All');
+              setSearchInput('');
+              setSortBy('newest');
               setPage(1);
               router.push('/products');
             }}
@@ -175,7 +194,7 @@ function ProductsContent() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {products.map((product) => (
+          {sortedProducts.map((product) => (
             <ProductCard key={product._id} product={product} showViewDetails />
           ))}
         </div>

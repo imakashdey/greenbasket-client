@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, Send, Loader2 } from 'lucide-react';
 import api from '@/lib/api';
 
@@ -9,6 +10,12 @@ interface Message {
   text: string;
 }
 
+const QUICK_PROMPTS = [
+  'Suggest a healthy weekly grocery list',
+  'What can I cook with chicken & vegetables?',
+  'Show me affordable fruits & dairy items',
+];
+
 export default function AIAssistant() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -16,13 +23,20 @@ export default function AIAssistant() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
-      text: 'Hi! I am your GreenBasket AI assistant. Ask me for meal ideas, recipes, or grocery suggestions!',
+      text: 'Hi! I am your GreenBasket AI assistant. Ask me for meal ideas, weekly shopping lists, or product recommendations!',
     },
   ]);
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const prompt = input.trim();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, sending, open]);
+
+  const sendMessage = async (promptText: string) => {
+    const prompt = promptText.trim();
     if (!prompt || sending) return;
 
     setMessages((prev) => [...prev, { role: 'user', text: prompt }]);
@@ -31,78 +45,122 @@ export default function AIAssistant() {
     try {
       setSending(true);
       const res = await api.post('/ai/chat', { message: prompt });
-      const reply = res.data.data?.reply || res.data.data || 'I found great fresh items for that!';
+      const reply =
+        res.data.data?.reply || res.data.data || 'I found great fresh items for your request!';
       setMessages((prev) => [...prev, { role: 'assistant', text: String(reply) }]);
-    } catch {
+    } catch (error: unknown) {
+      const msg =
+        typeof error === 'object' && error !== null && 'response' in error
+          ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+          : undefined;
       setMessages((prev) => [
         ...prev,
-        { role: 'assistant', text: 'Sorry, the AI assistant is temporarily unavailable.' },
+        {
+          role: 'assistant',
+          text: msg || 'Sorry, the AI assistant is temporarily unavailable. Please try again shortly.',
+        },
       ]);
     } finally {
       setSending(false);
     }
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void sendMessage(input);
+  };
+
   return (
     <div className="fixed bottom-5 right-5 z-50">
-      {open && (
-        <div className="mb-3 flex h-105 w-80 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between bg-emerald-900 px-4 py-3 text-white dark:bg-emerald-600">
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4" />
-              GreenBasket AI
-            </div>
-            <button onClick={() => setOpen(false)} aria-label="Close AI chat">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
-            {messages.map((m, i) => (
-              <div
-                key={i}
-                className={`max-w-[85%] rounded-2xl px-3.5 py-2 ${
-                  m.role === 'user'
-                    ? 'ml-auto bg-emerald-900 text-white dark:bg-emerald-500 dark:text-slate-950'
-                    : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
-                }`}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="mb-3 flex h-[28rem] w-80 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96 dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="flex items-center justify-between bg-emerald-900 px-4 py-3 text-white dark:bg-emerald-600">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Sparkles className="h-4 w-4" />
+                GreenBasket AI Assistant
+              </div>
+              <button
+                onClick={() => setOpen(false)}
+                aria-label="Close AI chat"
+                className="rounded-lg p-1 transition hover:bg-white/10"
               >
-                {m.text}
-              </div>
-            ))}
-            {sending && (
-              <div className="flex w-fit items-center gap-2 rounded-2xl bg-slate-100 px-3.5 py-2 text-xs text-slate-500 dark:bg-slate-800">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Thinking...
-              </div>
-            )}
-          </div>
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-          <form onSubmit={handleSend} className="flex gap-2 border-t border-slate-200 p-3 dark:border-slate-800">
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask for a recipe..."
-              className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800"
-            />
-            <button
-              type="submit"
-              disabled={sending}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900 text-white dark:bg-emerald-500 dark:text-slate-950"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </form>
-        </div>
-      )}
+            <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
+              {messages.map((m, i) => (
+                <div
+                  key={i}
+                  className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 leading-relaxed ${
+                    m.role === 'user'
+                      ? 'ml-auto bg-emerald-900 text-white dark:bg-emerald-500 dark:text-slate-950'
+                      : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100'
+                  }`}
+                >
+                  {m.text}
+                </div>
+              ))}
 
-      <button
+              {messages.length === 1 && !sending && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {QUICK_PROMPTS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => void sendMessage(q)}
+                      className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {sending && (
+                <div className="flex w-fit items-center gap-2 rounded-2xl bg-slate-100 px-3.5 py-2 text-xs text-slate-500 dark:bg-slate-800">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Thinking...
+                </div>
+              )}
+            </div>
+
+            <form onSubmit={handleSubmit} className="flex gap-2 border-t border-slate-200 p-3 dark:border-slate-800">
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask about groceries or recipes..."
+                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              />
+              <button
+                type="submit"
+                disabled={sending || !input.trim()}
+                aria-label="Send message"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900 text-white transition hover:bg-emerald-800 disabled:opacity-40 dark:bg-emerald-500 dark:text-slate-950"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <motion.button
+        whileHover={{ scale: 1.06 }}
+        whileTap={{ scale: 0.94 }}
         onClick={() => setOpen((o) => !o)}
         aria-label="Toggle AI Assistant"
-        className="ml-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-900 text-white shadow-lg transition hover:scale-105 hover:bg-emerald-800 dark:bg-emerald-500 dark:text-slate-950"
+        className="ml-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-900 text-white shadow-lg transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-slate-950"
       >
         {open ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
-      </button>
+      </motion.button>
     </div>
   );
 }
