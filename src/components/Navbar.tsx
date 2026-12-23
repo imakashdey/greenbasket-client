@@ -23,15 +23,15 @@ export default function Navbar() {
   const { totalQuantity } = useCart();
   const router = useRouter();
 
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(
+    () => typeof window !== 'undefined' && localStorage.getItem('gb_theme') === 'dark',
+  );
   const [search, setSearch] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('gb_theme') === 'dark';
-    setDark(saved);
-    document.documentElement.classList.toggle('dark', saved);
-  }, []);
+    document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
 
   const toggleTheme = () => {
     const next = !dark;
