@@ -4,21 +4,22 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Minus, Plus, Trash2, ShoppingBag, Loader2 } from 'lucide-react';
+import { Minus, Plus, Trash2, ShoppingBag, Loader2, CreditCard, Banknote, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
 
 export default function CartPage() {
-  const { user } = useAuth();
-  const { items, totalPrice, updateQuantity, removeFromCart, clearCart } = useCart();
+  const { user, loading: authLoading } = useAuth();
+  const { items, totalQuantity, totalPrice, updateQuantity, removeFromCart, clearCart } = useCart();
   const router = useRouter();
 
-  const [name, setName] = useState(user?.name || '');
+  const [customName, setCustomName] = useState<string | null>(null);
+  const name = customName ?? user?.name ?? '';
   const [contactNumber, setContactNumber] = useState('');
   const [address, setAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'Stripe'>('COD');
+  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'STRIPE'>('COD');
   const [submitting, setSubmitting] = useState(false);
 
   const deliveryFee = items.length > 0 ? 60 : 0;
@@ -31,25 +32,35 @@ export default function CartPage() {
     e.preventDefault();
     if (!user) {
       toast.error('Please login to place an order');
-      router.push('/login');
+      router.push('/login?redirect=/cart');
       return;
     }
+
     try {
       setSubmitting(true);
       const res = await api.post('/orders', {
-        items,
-        totalAmount: grandTotal,
         paymentMethod,
         deliveryInfo: {
-          name: name || user.name,
-          contactNumber,
-          address,
+          name: (name || user.name).trim(),
+          contactNumber: contactNumber.trim(),
+          address: address.trim(),
         },
       });
 
-      if (paymentMethod === 'Stripe' && res.data.data?.checkoutUrl) {
-        window.location.href = res.data.data.checkoutUrl;
-        return;
+      const createdOrders = res.data.data;
+      const firstOrderId = Array.isArray(createdOrders)
+        ? createdOrders[0]?._id
+        : createdOrders?._id;
+
+      if (paymentMethod === 'STRIPE' && firstOrderId) {
+        const payRes = await api.post('/payments/create-checkout-session', {
+          orderId: firstOrderId,
+        });
+        const checkoutUrl = payRes.data.data?.checkoutUrl;
+        if (checkoutUrl) {
+          window.location.href = checkoutUrl;
+          return;
+        }
       }
 
       await clearCart();
@@ -66,21 +77,29 @@ export default function CartPage() {
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-slate-500">
+        Loading your cart...
+      </div>
+    );
+  }
+
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <ShoppingBag className="mx-auto mb-3 h-10 w-10 text-slate-400" />
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-          Sign in to view your cart
+          Login to view your cart
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Your saved groceries will appear here after signing in.
         </p>
         <Link
-          href="/login"
+          href="/login?redirect=/cart"
           className="mt-5 inline-block rounded-xl bg-emerald-900 px-6 py-2.5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-slate-950"
         >
-          Sign in
+          Login
         </Link>
       </div>
     );
@@ -100,7 +119,7 @@ export default function CartPage() {
           href="/products"
           className="mt-5 inline-block rounded-xl bg-emerald-900 px-6 py-2.5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-slate-950"
         >
-          Browse Products
+          Browse Shop
         </Link>
       </div>
     );
@@ -108,9 +127,22 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <h1 className="mb-6 text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-        My Cart
-      </h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            My Cart & Checkout
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {totalQuantity} item{totalQuantity === 1 ? '' : 's'} ready for delivery
+          </p>
+        </div>
+        <button
+          onClick={() => void clearCart()}
+          className="text-xs font-semibold text-red-600 hover:underline dark:text-red-400"
+        >
+          Clear Cart
+        </button>
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Cart Items */}
@@ -120,28 +152,32 @@ export default function CartPage() {
             return (
               <div
                 key={productId}
-                className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
               >
                 <Image
-                  src={item.image}
+                  src={item.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300&q=80'}
                   alt={item.name}
                   width={80}
                   height={80}
-                  className="h-20 w-20 rounded-xl object-cover bg-slate-100 dark:bg-slate-800"
+                  className="h-20 w-20 rounded-xl bg-slate-100 object-cover dark:bg-slate-800"
                 />
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {item.name}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{item.storeName}</p>
-                  <p className="mt-1 text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
-                    ৳{item.price}
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {item.storeName} · {item.unit}
+                  </p>
+                  <p className="mt-1 text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    ৳{item.price} × {item.quantity} = ৳{item.price * item.quantity}
                   </p>
                 </div>
 
                 <div className="flex items-center rounded-lg border border-slate-200 dark:border-slate-700">
                   <button
+                    type="button"
                     onClick={() => updateQuantity(productId, item.quantity - 1)}
+                    aria-label="Decrease quantity"
                     className="flex h-8 w-8 items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
                     <Minus className="h-3.5 w-3.5" />
@@ -150,7 +186,9 @@ export default function CartPage() {
                     {item.quantity}
                   </span>
                   <button
+                    type="button"
                     onClick={() => updateQuantity(productId, item.quantity + 1)}
+                    aria-label="Increase quantity"
                     className="flex h-8 w-8 items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -158,6 +196,7 @@ export default function CartPage() {
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => removeFromCart(productId)}
                   aria-label="Remove item"
                   className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
@@ -169,68 +208,100 @@ export default function CartPage() {
           })}
         </div>
 
-        {/* Checkout Summary */}
+        {/* Delivery & Checkout Form */}
         <form
           onSubmit={handleCheckout}
           className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
         >
-          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Checkout</h2>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+            Delivery Information
+          </h2>
 
           <div className="space-y-3">
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Full Name"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            />
-            <input
-              type="tel"
-              required
-              value={contactNumber}
-              onChange={(e) => setContactNumber(e.target.value)}
-              placeholder="Phone Number (01XXXXXXXXX)"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            />
-            <textarea
-              required
-              rows={2}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Delivery Address"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            />
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+                Customer Name
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder="Full Name"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+                Contact Number
+              </label>
+              <input
+                type="tel"
+                required
+                value={contactNumber}
+                onChange={(e) => setContactNumber(e.target.value)}
+                placeholder="01XXXXXXXXX"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+                Delivery Address
+              </label>
+              <textarea
+                required
+                rows={2}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="House, Road, Area, City"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            {(['COD', 'Stripe'] as const).map((method) => (
+          <div className="space-y-2 pt-1">
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Payment Method</p>
+            <div className="grid grid-cols-2 gap-2">
               <button
-                key={method}
                 type="button"
-                onClick={() => setPaymentMethod(method)}
-                className={`rounded-xl border py-2 text-sm font-semibold transition ${
-                  paymentMethod === method
+                onClick={() => setPaymentMethod('COD')}
+                className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                  paymentMethod === 'COD'
                     ? 'border-emerald-700 bg-emerald-50 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-500/10 dark:text-emerald-300'
                     : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
                 }`}
               >
-                {method === 'COD' ? 'Cash on Delivery' : 'Stripe Card'}
+                <Banknote className="h-4 w-4" />
+                Cash on Delivery
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => setPaymentMethod('STRIPE')}
+                className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                  paymentMethod === 'STRIPE'
+                    ? 'border-emerald-700 bg-emerald-50 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-500/10 dark:text-emerald-300'
+                    : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                }`}
+              >
+                <CreditCard className="h-4 w-4" />
+                Stripe Card
+              </button>
+            </div>
           </div>
 
           <div className="space-y-1.5 border-t border-slate-200 pt-3 text-sm tabular-nums dark:border-slate-800">
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
-              <span>Subtotal</span>
+              <span>Items ({totalQuantity})</span>
               <span>৳{totalPrice}</span>
             </div>
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
-              <span>Delivery Fee</span>
+              <span>Delivery Charge</span>
               <span>৳{deliveryFee}</span>
             </div>
             <div className="flex justify-between pt-1 text-base font-bold text-slate-900 dark:text-slate-100">
-              <span>Total</span>
+              <span>Payable Total</span>
               <span>৳{grandTotal}</span>
             </div>
           </div>
@@ -240,8 +311,14 @@ export default function CartPage() {
             disabled={submitting}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
           >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            Place Order (৳{grandTotal})
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ArrowRight className="h-4 w-4" />
+            )}
+            {paymentMethod === 'STRIPE'
+              ? `Proceed to Stripe (৳${grandTotal})`
+              : `Place COD Order (৳${grandTotal})`}
           </button>
         </form>
       </div>
