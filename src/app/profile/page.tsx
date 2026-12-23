@@ -10,9 +10,12 @@ import api from '@/lib/api';
 
 export default function ProfilePage() {
   const { user, loading, refreshUser } = useAuth();
-  const [name, setName] = useState(() => user?.name || '');
-  const [photoURL, setPhotoURL] = useState(() => user?.photoURL || '');
+  const [customName, setCustomName] = useState<string | null>(null);
+  const [customPhoto, setCustomPhoto] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const name = customName ?? user?.name ?? '';
+  const photoURL = customPhoto ?? user?.photoURL ?? user?.photoUrl ?? '';
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,26 +45,28 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center space-y-3">
+      <div className="mx-auto max-w-xl space-y-3 px-4 py-20 text-center">
         <UserIcon className="mx-auto h-10 w-10 text-slate-400" />
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Sign in required</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Login required</h1>
         <Link
-          href="/login"
+          href="/login?redirect=/profile"
           className="inline-block rounded-xl bg-emerald-900 px-6 py-2.5 text-sm font-semibold text-white dark:bg-emerald-500 dark:text-slate-950"
         >
-          Sign in
+          Login
         </Link>
       </div>
     );
   }
 
+  const avatar = user.photoURL || user.photoUrl;
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-6 flex items-center gap-4">
-          {user.photoURL ? (
+          {avatar ? (
             <Image
-              src={user.photoURL}
+              src={avatar}
               alt={user.name}
               width={64}
               height={64}
@@ -90,7 +95,7 @@ export default function ProfilePage() {
               type="text"
               required
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setCustomName(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
           </div>
@@ -102,7 +107,7 @@ export default function ProfilePage() {
             <input
               type="url"
               value={photoURL}
-              onChange={(e) => setPhotoURL(e.target.value)}
+              onChange={(e) => setCustomPhoto(e.target.value)}
               placeholder="https://example.com/avatar.jpg"
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
