@@ -5,7 +5,7 @@ const baseURL = rawUrl.endsWith('/api') ? rawUrl : `${rawUrl}/api`;
 
 const api = axios.create({
   baseURL,
-  withCredentials: true,
+  timeout: 20000,
 });
 
 api.interceptors.request.use((config) => {

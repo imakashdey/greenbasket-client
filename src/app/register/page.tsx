@@ -8,7 +8,6 @@ import {
   User as UserIcon,
   Mail,
   Lock,
-  Image as ImageIcon,
   Store,
   Loader2,
   AlertCircle,
@@ -16,6 +15,8 @@ import {
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import GoogleAuthModal from '@/components/GoogleAuthModal';
+import ImageUploadField from '@/components/ImageUploadField';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function RegisterPage() {
   const [storeName, setStoreName] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleOpen, setGoogleOpen] = useState(false);
 
   const validatePassword = (value: string) => {
     if (value.length < 6) {
@@ -84,14 +86,10 @@ export default function RegisterPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleConfirm = async (payload: { name: string; email: string; photoURL?: string }) => {
     try {
       setSubmitting(true);
-      const user = await googleLogin({
-        name: 'Google Customer',
-        email: 'google.customer@greenbasket.com',
-        photoURL: 'https://api.dicebear.com/9.x/initials/svg?seed=GC',
-      });
+      const user = await googleLogin(payload);
       toast.success(`Signed in as ${user.name}`);
       router.push(user.role === 'manager' ? '/dashboard/manager' : '/dashboard/customer');
     } catch {
@@ -151,21 +149,12 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Photo URL <span className="text-xs font-normal text-slate-400">(optional)</span>
-            </label>
-            <div className="relative">
-              <ImageIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="url"
-                value={photoUrl}
-                onChange={(e) => setPhotoUrl(e.target.value)}
-                placeholder="https://example.com/avatar.jpg"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              />
-            </div>
-          </div>
+          <ImageUploadField
+            label="Profile Photo (optional)"
+            value={photoUrl}
+            onChange={setPhotoUrl}
+            placeholder="Paste photo URL or upload image"
+          />
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -261,7 +250,7 @@ export default function RegisterPage() {
 
         <button
           type="button"
-          onClick={handleGoogleLogin}
+          onClick={() => setGoogleOpen(true)}
           disabled={submitting}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
         >
@@ -281,6 +270,12 @@ export default function RegisterPage() {
           </Link>
         </p>
       </div>
+
+      <GoogleAuthModal
+        open={googleOpen}
+        onClose={() => setGoogleOpen(false)}
+        onConfirm={handleGoogleConfirm}
+      />
     </div>
   );
 }

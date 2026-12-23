@@ -7,6 +7,7 @@ import { Loader2, Save, User as UserIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
+import ImageUploadField from '@/components/ImageUploadField';
 
 export default function ProfilePage() {
   const { user, loading, refreshUser } = useAuth();
@@ -100,18 +101,12 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Photo URL
-            </label>
-            <input
-              type="url"
-              value={photoURL}
-              onChange={(e) => setCustomPhoto(e.target.value)}
-              placeholder="https://example.com/avatar.jpg"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-emerald-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            />
-          </div>
+          <ImageUploadField
+            label="Profile Photo"
+            value={photoURL}
+            onChange={setCustomPhoto}
+            placeholder="Paste photo URL or upload image"
+          />
 
           <button
             type="submit"

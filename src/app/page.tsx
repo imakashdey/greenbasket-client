@@ -137,24 +137,36 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    const fetchData = async () => {
+    let active = true;
+    const fetchData = async (attempt = 0) => {
       try {
         const [featuredRes, offersRes] = await Promise.all([
           api.get('/products?limit=8'),
           api.get('/products?discountedOnly=true&limit=4'),
         ]);
+        if (!active) return;
         const featuredList = featuredRes.data.data || [];
         const offerList = offersRes.data.data || [];
         setProducts(Array.isArray(featuredList) ? featuredList : []);
         setOffers(Array.isArray(offerList) ? offerList : []);
+        setLoading(false);
       } catch {
+        if (!active) return;
+        if (attempt < 2) {
+          setTimeout(() => {
+            if (active) void fetchData(attempt + 1);
+          }, 1200);
+          return;
+        }
         setProducts([]);
         setOffers([]);
-      } finally {
         setLoading(false);
       }
     };
     void fetchData();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const currentSlide = HERO_SLIDES[slide];

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Search, ChevronLeft, ChevronRight, PackageOpen, Tag, ArrowUpDown } from 'lucide-react';
 import api from '@/lib/api';
@@ -33,37 +33,48 @@ function ProductsContent() {
     router.push(`/products${params.toString() ? `?${params.toString()}` : ''}`);
   };
 
-  const fetchProducts = useCallback(async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      params.set('page', String(page));
-      params.set('limit', '8');
-      if (urlSearch.trim()) params.set('search', urlSearch.trim());
-      if (urlCategory && urlCategory !== 'All') params.set('category', urlCategory);
-      if (urlDiscounted) params.set('discountedOnly', 'true');
-
-      const res = await api.get(`/products?${params.toString()}`);
-      const list = res.data.data || [];
-      const meta = res.data.meta;
-      setProducts(Array.isArray(list) ? list : []);
-      setTotalPages(meta?.totalPages || 1);
-      setTotalItems(meta?.total || (Array.isArray(list) ? list.length : 0));
-    } catch {
-      setProducts([]);
-      setTotalPages(1);
-      setTotalItems(0);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, urlSearch, urlCategory, urlDiscounted]);
-
   useEffect(() => {
+    let active = true;
+    const load = async (attempt = 0) => {
+      try {
+        setLoading(true);
+        const params = new URLSearchParams();
+        params.set('page', String(page));
+        params.set('limit', '8');
+        if (urlSearch.trim()) params.set('search', urlSearch.trim());
+        if (urlCategory && urlCategory !== 'All') params.set('category', urlCategory);
+        if (urlDiscounted) params.set('discountedOnly', 'true');
+
+        const res = await api.get(`/products?${params.toString()}`);
+        if (!active) return;
+        const list = res.data.data || [];
+        const meta = res.data.meta;
+        setProducts(Array.isArray(list) ? list : []);
+        setTotalPages(meta?.totalPages || 1);
+        setTotalItems(meta?.total || (Array.isArray(list) ? list.length : 0));
+        setLoading(false);
+      } catch {
+        if (!active) return;
+        if (attempt < 2) {
+          window.setTimeout(() => {
+            if (active) void load(attempt + 1);
+          }, 1200);
+          return;
+        }
+        setProducts([]);
+        setTotalPages(1);
+        setTotalItems(0);
+        setLoading(false);
+      }
+    };
     const timeoutId = window.setTimeout(() => {
-      void fetchProducts();
+      void load(0);
     }, 0);
-    return () => window.clearTimeout(timeoutId);
-  }, [fetchProducts]);
+    return () => {
+      active = false;
+      window.clearTimeout(timeoutId);
+    };
+  }, [page, urlSearch, urlCategory, urlDiscounted]);
 
   const sortedProducts = useMemo(() => {
     const list = [...products];

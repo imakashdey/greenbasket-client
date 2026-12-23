@@ -31,6 +31,7 @@ import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { IManagerStats, IOrder, IProduct, OrderStatus } from '@/types';
 import { useAuth } from '@/context/AuthContext';
+import ImageUploadField from '@/components/ImageUploadField';
 
 const EMPTY_FORM = {
   name: '',
@@ -554,13 +555,12 @@ export default function ManagerDashboard() {
               />
             </div>
 
-            <input
+            <ImageUploadField
+              label="Product Image"
               required
-              type="url"
-              placeholder="Product Image URL"
               value={form.imageUrl}
-              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              onChange={(url) => setForm({ ...form, imageUrl: url })}
+              placeholder="Paste product image URL or upload"
             />
             <textarea
               required
