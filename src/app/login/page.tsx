@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Leaf, Mail, Lock, Loader2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
-import GoogleAuthModal from '@/components/GoogleAuthModal';
 
 function LoginContent() {
   const { login, googleLogin } = useAuth();
@@ -19,7 +18,6 @@ function LoginContent() {
   const [submitting, setSubmitting] = useState(false);
 
   const [forgotOpen, setForgotOpen] = useState(false);
-  const [googleOpen, setGoogleOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
 
   const redirectAfterLogin = (role: string) => {
@@ -64,10 +62,14 @@ function LoginContent() {
     }
   };
 
-  const handleGoogleConfirm = async (payload: { name: string; email: string; photoURL?: string }) => {
+  const handleGoogleLogin = async () => {
     try {
       setSubmitting(true);
-      const user = await googleLogin(payload);
+      const user = await googleLogin({
+        name: 'Google Customer',
+        email: 'google.customer@greenbasket.com',
+        photoURL: 'https://api.dicebear.com/9.x/initials/svg?seed=GC',
+      });
       toast.success(`Signed in as ${user.name}`);
       redirectAfterLogin(user.role);
     } catch (error: unknown) {
@@ -162,7 +164,7 @@ function LoginContent() {
 
         <button
           type="button"
-          onClick={() => setGoogleOpen(true)}
+          onClick={handleGoogleLogin}
           disabled={submitting}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
         >
@@ -182,13 +184,6 @@ function LoginContent() {
           </Link>
         </p>
       </div>
-
-      {/* Google Permission Modal */}
-      <GoogleAuthModal
-        open={googleOpen}
-        onClose={() => setGoogleOpen(false)}
-        onConfirm={handleGoogleConfirm}
-      />
 
       {/* Forgot Password Modal */}
       {forgotOpen && (

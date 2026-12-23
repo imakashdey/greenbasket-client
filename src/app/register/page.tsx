@@ -15,7 +15,6 @@ import {
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import GoogleAuthModal from '@/components/GoogleAuthModal';
 import ImageUploadField from '@/components/ImageUploadField';
 
 export default function RegisterPage() {
@@ -30,7 +29,6 @@ export default function RegisterPage() {
   const [storeName, setStoreName] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [googleOpen, setGoogleOpen] = useState(false);
 
   const validatePassword = (value: string) => {
     if (value.length < 6) {
@@ -86,10 +84,14 @@ export default function RegisterPage() {
     }
   };
 
-  const handleGoogleConfirm = async (payload: { name: string; email: string; photoURL?: string }) => {
+  const handleGoogleLogin = async () => {
     try {
       setSubmitting(true);
-      const user = await googleLogin(payload);
+      const user = await googleLogin({
+        name: 'Google Customer',
+        email: 'google.customer@greenbasket.com',
+        photoURL: 'https://api.dicebear.com/9.x/initials/svg?seed=GC',
+      });
       toast.success(`Signed in as ${user.name}`);
       router.push(user.role === 'manager' ? '/dashboard/manager' : '/dashboard/customer');
     } catch {
@@ -123,6 +125,8 @@ export default function RegisterPage() {
               <UserIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
+                name="name"
+                autoComplete="name"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -140,6 +144,8 @@ export default function RegisterPage() {
               <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="email"
+                name="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -164,6 +170,8 @@ export default function RegisterPage() {
               <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="password"
+                name="password"
+                autoComplete="new-password"
                 required
                 value={password}
                 onChange={(e) => handlePasswordChange(e.target.value)}
@@ -250,7 +258,7 @@ export default function RegisterPage() {
 
         <button
           type="button"
-          onClick={() => setGoogleOpen(true)}
+          onClick={handleGoogleLogin}
           disabled={submitting}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
         >
@@ -270,12 +278,6 @@ export default function RegisterPage() {
           </Link>
         </p>
       </div>
-
-      <GoogleAuthModal
-        open={googleOpen}
-        onClose={() => setGoogleOpen(false)}
-        onConfirm={handleGoogleConfirm}
-      />
     </div>
   );
 }

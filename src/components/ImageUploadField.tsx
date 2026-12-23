@@ -13,6 +13,18 @@ interface ImageUploadFieldProps {
   placeholder?: string;
 }
 
+const isValidImageSrc = (src: string) => {
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('data:image/')) return true;
+  try {
+    const u = new URL(trimmed);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 const compressImageToDataUrl = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -53,7 +65,7 @@ export default function ImageUploadField({
   value,
   onChange,
   required = false,
-  placeholder = 'Paste image URL or upload a file',
+  placeholder = 'https://example.com/photo.jpg or upload',
 }: ImageUploadFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [processing, setProcessing] = useState(false);
@@ -78,6 +90,8 @@ export default function ImageUploadField({
     }
   };
 
+  const validPreview = isValidImageSrc(value);
+
   return (
     <div className="space-y-2">
       {label && (
@@ -89,7 +103,9 @@ export default function ImageUploadField({
         <div className="relative flex-1">
           <ImageIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            type="text"
+            type="url"
+            name="photoUrl"
+            autoComplete="off"
             required={required}
             value={value}
             onChange={(e) => onChange(e.target.value)}
@@ -119,7 +135,7 @@ export default function ImageUploadField({
         </button>
       </div>
 
-      {value && (
+      {validPreview && (
         <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2 dark:border-white/10 dark:bg-zinc-950">
           <Image
             src={value}
