@@ -16,6 +16,7 @@ import toast from 'react-hot-toast';
 import api from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import ImageUploadField from '@/components/ImageUploadField';
+import { requestGoogleProfile } from '@/lib/googleAuth';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -87,15 +88,12 @@ export default function RegisterPage() {
   const handleGoogleLogin = async () => {
     try {
       setSubmitting(true);
-      const user = await googleLogin({
-        name: 'Google Customer',
-        email: 'google.customer@greenbasket.com',
-        photoURL: 'https://api.dicebear.com/9.x/initials/svg?seed=GC',
-      });
+      const profile = await requestGoogleProfile();
+      const user = await googleLogin(profile);
       toast.success(`Signed in as ${user.name}`);
       router.push(user.role === 'manager' ? '/dashboard/manager' : '/dashboard/customer');
-    } catch {
-      toast.error('Google sign-in failed');
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : 'Google sign-in failed');
     } finally {
       setSubmitting(false);
     }

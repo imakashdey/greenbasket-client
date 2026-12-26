@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import Providers from '@/components/Providers';
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className={`${plusJakarta.className} flex min-h-screen flex-col`}>
+        <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" />
         <Providers>
           <Navbar />
           <main className="flex-1">{children}</main>

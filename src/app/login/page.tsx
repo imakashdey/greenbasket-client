@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Leaf, Mail, Lock, Loader2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
+import { requestGoogleProfile } from '@/lib/googleAuth';
 
 function LoginContent() {
   const { login, googleLogin } = useAuth();
@@ -65,15 +66,13 @@ function LoginContent() {
   const handleGoogleLogin = async () => {
     try {
       setSubmitting(true);
-      const user = await googleLogin({
-        name: 'Google Customer',
-        email: 'google.customer@greenbasket.com',
-        photoURL: 'https://api.dicebear.com/9.x/initials/svg?seed=GC',
-      });
+      const profile = await requestGoogleProfile();
+      const user = await googleLogin(profile);
       toast.success(`Signed in as ${user.name}`);
       redirectAfterLogin(user.role);
     } catch (error: unknown) {
-      toast.error(getErrorMessage(error, 'Google sign-in failed'));
+      const msg = error instanceof Error ? error.message : undefined;
+      toast.error(getErrorMessage(error, msg || 'Google sign-in failed'));
     } finally {
       setSubmitting(false);
     }
