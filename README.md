@@ -4,8 +4,8 @@
 GreenBasket is an online grocery ordering and delivery platform that connects customers with local grocery stores. Customers can browse fresh groceries, filter by category, search products, manage their shopping cart, pay via Cash on Delivery or Stripe Checkout, and track orders in real time. Store Managers manage their assigned store's inventory and incoming orders, while Admins monitor platform analytics, store manager accounts, and payment transactions.
 
 ## Live URL
-- **Live Website:** `https://your-client-url.vercel.app` *(Update after deploying to Vercel)*
-- **Server API:** Configured via `NEXT_PUBLIC_API_URL` in `.env.local`
+- **Live Website:** `https://greenbasket-client-vbs7.vercel.app`
+- **Server API:** `https://greenbasket-server-omega.vercel.app/api`
 
 ## Key Features
 - **Responsive Storefront & Animations:** 3-slide animated hero carousel, featured products, special discount offers, why-choose-us highlights, how-it-works guide, and customer testimonials powered by Framer Motion.
