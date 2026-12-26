@@ -249,25 +249,17 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative hidden h-80 overflow-hidden rounded-2xl border border-white/10 lg:col-span-5 lg:block">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={slide}
-                initial={{ opacity: 0, scale: 1.04 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.45 }}
-                className="relative h-full w-full"
-              >
-                <Image
-                  src={currentSlide.image}
-                  alt={currentSlide.title}
-                  fill
-                  className="object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/60 via-transparent to-transparent" />
-              </motion.div>
-            </AnimatePresence>
+          <div className="relative h-64 overflow-hidden rounded-2xl border border-white/10 sm:h-80 lg:col-span-5">
+            <video
+              src="/videos/hero-grocery.mp4"
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster={currentSlide.image}
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-emerald-950/60 via-transparent to-transparent" />
           </div>
         </div>
       </section>
