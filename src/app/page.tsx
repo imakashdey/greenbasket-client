@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -124,6 +124,7 @@ const TESTIMONIALS = [
 ];
 
 export default function HomePage() {
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [slide, setSlide] = useState(0);
   const [products, setProducts] = useState<IProduct[]>([]);
   const [offers, setOffers] = useState<IProduct[]>([]);
@@ -169,94 +170,145 @@ export default function HomePage() {
     };
   }, []);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video) {
+      video.playbackRate = 0.65;
+    }
+  }, []);
+
+  const handleVideoLoaded = () => {
+    const video = videoRef.current;
+    if (video) {
+      video.playbackRate = 0.65;
+    }
+  };
+
+  const handleVideoTimeUpdate = () => {
+    const video = videoRef.current;
+    if (!video || !video.duration || Number.isNaN(video.duration)) return;
+    const cutoff = Math.max(video.duration - 2.2, video.duration * 0.72);
+    if (video.currentTime >= cutoff) {
+      video.currentTime = 0;
+      void video.play();
+    }
+  };
+
   const currentSlide = HERO_SLIDES[slide];
 
   return (
     <div className="mx-auto max-w-7xl space-y-16 px-4 py-8 sm:px-6 lg:px-8">
       {/* 1. Hero Slider Section */}
-      <section className="relative min-h-[26rem] overflow-hidden rounded-3xl border border-emerald-900/10 bg-emerald-950 text-white shadow-xl sm:min-h-[30rem] dark:border-white/10">
+      <section className="relative min-h-[28rem] overflow-hidden rounded-3xl border border-emerald-900/15 bg-black text-white shadow-2xl sm:min-h-[34rem] dark:border-white/10">
         <video
+          ref={videoRef}
           src="/videos/hero-grocery.mp4"
           autoPlay
-          loop
           muted
           playsInline
+          onLoadedMetadata={handleVideoLoaded}
+          onTimeUpdate={handleVideoTimeUpdate}
           poster={currentSlide.image}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full scale-[1.03] object-cover brightness-105 contrast-105"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-emerald-950/75 to-black/45" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/65" />
 
-        <div className="relative z-10 flex min-h-[26rem] flex-col justify-center px-6 py-12 sm:min-h-[30rem] sm:px-12 lg:py-16">
-          <div className="max-w-2xl space-y-6">
+        <div className="relative z-10 flex min-h-[28rem] flex-col items-center justify-between px-6 py-10 text-center sm:min-h-[34rem] sm:px-12 sm:py-14">
+          <div />
+
+          <div className="mx-auto max-w-3xl space-y-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={slide}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
+                initial={{ opacity: 0, y: 18, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -14, scale: 0.98 }}
                 transition={{ duration: 0.35 }}
-                className="space-y-5"
+                className="flex flex-col items-center space-y-5"
               >
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3.5 py-1 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-black/45 px-4 py-1.5 text-xs font-semibold text-emerald-300 shadow-sm backdrop-blur-md">
                   <Sparkles className="h-3.5 w-3.5" />
                   {currentSlide.badge}
                 </span>
 
-                <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
+                <h1 className="text-3xl font-extrabold tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)] sm:text-5xl lg:text-6xl">
                   {currentSlide.title}{' '}
                   <span className="text-emerald-400">{currentSlide.highlight}</span>
                 </h1>
 
-                <p className="max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
+                <p className="max-w-2xl text-sm leading-relaxed text-slate-100 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)] sm:text-base">
                   {currentSlide.desc}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <Link
                     href={currentSlide.href}
-                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg transition hover:scale-[1.02] hover:bg-emerald-300"
                   >
                     {currentSlide.cta}
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     href="/products"
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-black/25 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/15"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-black/40 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/15"
                   >
                     Explore All
                   </Link>
                 </div>
               </motion.div>
             </AnimatePresence>
+          </div>
 
-            {/* Slider Controls */}
-            <div className="flex items-center gap-3 pt-2">
-              <button
+          {/* Centered Dynamic Slider Controls */}
+          <div className="mt-8 flex items-center justify-center">
+            <div className="inline-flex items-center gap-3 rounded-full border border-white/20 bg-black/50 px-3.5 py-2 shadow-xl backdrop-blur-md">
+              <motion.button
+                whileTap={{ scale: 0.9 }}
                 onClick={() => setSlide((s) => (s - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
                 aria-label="Previous slide"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/15"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-emerald-400 hover:text-slate-950"
               >
                 <ChevronLeft className="h-4 w-4" />
-              </button>
-              <div className="flex gap-2">
-                {HERO_SLIDES.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setSlide(idx)}
-                    aria-label={`Go to slide ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all ${
-                      slide === idx ? 'w-7 bg-emerald-400' : 'w-2 bg-white/35 hover:bg-white/60'
-                    }`}
-                  />
-                ))}
+              </motion.button>
+
+              <div className="flex items-center gap-2 px-1">
+                {HERO_SLIDES.map((s, idx) => {
+                  const isActive = slide === idx;
+                  return (
+                    <button
+                      key={s.badge}
+                      onClick={() => setSlide(idx)}
+                      aria-label={`Go to slide ${idx + 1}: ${s.badge}`}
+                      className={`relative h-2.5 overflow-hidden rounded-full transition-all duration-300 ${
+                        isActive ? 'w-10 bg-white/25' : 'w-2.5 bg-white/40 hover:bg-white/70'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          key={`progress-${slide}`}
+                          initial={{ width: '0%' }}
+                          animate={{ width: '100%' }}
+                          transition={{ duration: 5.5, ease: 'linear' }}
+                          className="absolute inset-y-0 left-0 rounded-full bg-emerald-400"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
-              <button
+
+              <span className="hidden px-1 font-mono text-[11px] font-semibold text-white/80 sm:inline">
+                0{slide + 1} / 0{HERO_SLIDES.length}
+              </span>
+
+              <motion.button
+                whileTap={{ scale: 0.9 }}
                 onClick={() => setSlide((s) => (s + 1) % HERO_SLIDES.length)}
                 aria-label="Next slide"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/15"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-emerald-400 hover:text-slate-950"
               >
                 <ChevronRight className="h-4 w-4" />
-              </button>
+              </motion.button>
             </div>
           </div>
         </div>
