@@ -70,7 +70,7 @@ export default function AIAssistant() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className="fixed bottom-4 right-4 z-40">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -78,7 +78,7 @@ export default function AIAssistant() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="mb-3 flex h-[30rem] w-[21rem] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl sm:w-[24rem] dark:border-white/10 dark:bg-black"
+            className="mb-3 flex h-[min(26.5rem,calc(100vh-8.5rem))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl sm:w-[24rem] dark:border-white/10 dark:bg-black"
           >
             {/* Header matching modern assistant layout */}
             <div className="flex items-center justify-between bg-gradient-to-r from-emerald-900 to-emerald-700 px-4 py-3.5 text-white dark:from-emerald-600 dark:to-emerald-500 dark:text-black">
