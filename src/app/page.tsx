@@ -174,9 +174,20 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-7xl space-y-16 px-4 py-8 sm:px-6 lg:px-8">
       {/* 1. Hero Slider Section */}
-      <section className="relative overflow-hidden rounded-3xl border border-emerald-900/10 bg-emerald-950 text-white shadow-xl dark:border-emerald-500/20">
-        <div className="grid items-center gap-8 px-6 py-12 sm:px-12 lg:grid-cols-12 lg:py-16">
-          <div className="relative z-10 space-y-6 lg:col-span-7">
+      <section className="relative min-h-[26rem] overflow-hidden rounded-3xl border border-emerald-900/10 bg-emerald-950 text-white shadow-xl sm:min-h-[30rem] dark:border-white/10">
+        <video
+          src="/videos/hero-grocery.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          poster={currentSlide.image}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-emerald-950/75 to-black/45" />
+
+        <div className="relative z-10 flex min-h-[26rem] flex-col justify-center px-6 py-12 sm:min-h-[30rem] sm:px-12 lg:py-16">
+          <div className="max-w-2xl space-y-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={slide}
@@ -186,7 +197,7 @@ export default function HomePage() {
                 transition={{ duration: 0.35 }}
                 className="space-y-5"
               >
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-semibold text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3.5 py-1 text-xs font-semibold text-emerald-300 backdrop-blur-sm">
                   <Sparkles className="h-3.5 w-3.5" />
                   {currentSlide.badge}
                 </span>
@@ -196,7 +207,7 @@ export default function HomePage() {
                   <span className="text-emerald-400">{currentSlide.highlight}</span>
                 </h1>
 
-                <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+                <p className="max-w-xl text-sm leading-relaxed text-slate-200 sm:text-base">
                   {currentSlide.desc}
                 </p>
 
@@ -210,7 +221,7 @@ export default function HomePage() {
                   </Link>
                   <Link
                     href="/products"
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-black/25 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/15"
                   >
                     Explore All
                   </Link>
@@ -223,7 +234,7 @@ export default function HomePage() {
               <button
                 onClick={() => setSlide((s) => (s - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
                 aria-label="Previous slide"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white transition hover:bg-white/10"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/15"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -234,7 +245,7 @@ export default function HomePage() {
                     onClick={() => setSlide(idx)}
                     aria-label={`Go to slide ${idx + 1}`}
                     className={`h-2 rounded-full transition-all ${
-                      slide === idx ? 'w-7 bg-emerald-400' : 'w-2 bg-white/30 hover:bg-white/50'
+                      slide === idx ? 'w-7 bg-emerald-400' : 'w-2 bg-white/35 hover:bg-white/60'
                     }`}
                   />
                 ))}
@@ -242,24 +253,11 @@ export default function HomePage() {
               <button
                 onClick={() => setSlide((s) => (s + 1) % HERO_SLIDES.length)}
                 aria-label="Next slide"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white transition hover:bg-white/10"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/15"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
-          </div>
-
-          <div className="relative h-64 overflow-hidden rounded-2xl border border-white/10 sm:h-80 lg:col-span-5">
-            <video
-              src="/videos/hero-grocery.mp4"
-              autoPlay
-              loop
-              muted
-              playsInline
-              poster={currentSlide.image}
-              className="h-full w-full object-cover"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-emerald-950/60 via-transparent to-transparent" />
           </div>
         </div>
       </section>
