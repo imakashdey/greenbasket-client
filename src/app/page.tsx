@@ -21,6 +21,7 @@ import {
 import api from '@/lib/api';
 import { IProduct } from '@/types';
 import ProductCard from '@/components/ProductCard';
+import { useCart } from '@/context/CartContext';
 
 const HERO_SLIDES = [
   {
@@ -53,12 +54,41 @@ const HERO_SLIDES = [
 ];
 
 const CATEGORIES = [
-  { name: 'Vegetables', desc: 'Farm-fresh greens', emoji: '🥦' },
-  { name: 'Fruits', desc: 'Seasonal & organic', emoji: '🍎' },
-  { name: 'Dairy', desc: 'Milk, cheese & eggs', emoji: '🥛' },
-  { name: 'Meat', desc: 'Halal & chilled', emoji: '🍗' },
-  { name: 'Bakery', desc: 'Warm daily bakes', emoji: '🥖' },
-  { name: 'Beverages', desc: 'Juices & teas', emoji: '🧃' },
+  {
+    name: 'Vegetables',
+    desc: 'Farm-fresh greens',
+    image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=600&q=80',
+  },
+  {
+    name: 'Fruits',
+    desc: 'Seasonal & organic',
+    image: 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=600&q=80',
+  },
+  {
+    name: 'Dairy',
+    desc: 'Milk, cheese & eggs',
+    image: 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?w=600&q=80',
+  },
+  {
+    name: 'Meat',
+    desc: 'Halal & chilled',
+    image: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=600&q=80',
+  },
+  {
+    name: 'Bakery',
+    desc: 'Warm daily bakes',
+    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&q=80',
+  },
+  {
+    name: 'Beverages',
+    desc: 'Juices & teas',
+    image: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=600&q=80',
+  },
+  {
+    name: 'Grains',
+    desc: 'Rice & pantry',
+    image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=600&q=80',
+  },
 ];
 
 const BENEFITS = [
@@ -124,8 +154,12 @@ const TESTIMONIALS = [
 ];
 
 export default function HomePage() {
+  const { addToCart } = useCart();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [slide, setSlide] = useState(0);
+  const [catStart, setCatStart] = useState(0);
+  const [catPaused, setCatPaused] = useState(false);
+  const [newIdx, setNewIdx] = useState(0);
   const [products, setProducts] = useState<IProduct[]>([]);
   const [offers, setOffers] = useState<IProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,6 +170,22 @@ export default function HomePage() {
     }, 5500);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (catPaused) return;
+    const timer = setInterval(() => {
+      setCatStart((c) => (c + 1) % CATEGORIES.length);
+    }, 3200);
+    return () => clearInterval(timer);
+  }, [catPaused]);
+
+  useEffect(() => {
+    if (products.length <= 1) return;
+    const timer = setInterval(() => {
+      setNewIdx((n) => (n + 1) % Math.min(products.length, 4));
+    }, 4200);
+    return () => clearInterval(timer);
+  }, [products.length]);
 
   useEffect(() => {
     let active = true;
@@ -314,42 +364,199 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. Shop by Category */}
+      {/* 2. Shop by Category Slider + Dynamic New Arrivals */}
       <motion.section
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.4 }}
-        className="space-y-6"
+        className="grid gap-6 lg:grid-cols-12"
       >
-        <div className="flex items-end justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
-              Shop by Category
-            </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Pick from our most-ordered daily essentials
-            </p>
+        {/* Left: Rotating Category Photo Slider */}
+        <div
+          onMouseEnter={() => setCatPaused(true)}
+          onMouseLeave={() => setCatPaused(false)}
+          className="flex flex-col justify-between space-y-5 rounded-3xl border border-slate-200 bg-white p-6 lg:col-span-8 dark:border-white/10 dark:bg-zinc-950"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+                Shop by Category
+              </h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+                Click any category to explore fresh store items
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCatStart((c) => (c - 1 + CATEGORIES.length) % CATEGORIES.length)}
+                aria-label="Previous category"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:bg-emerald-900 hover:text-white dark:border-white/10 dark:text-zinc-300 dark:hover:bg-emerald-500 dark:hover:text-black"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCatStart((c) => (c + 1) % CATEGORIES.length)}
+                aria-label="Next category"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:bg-emerald-900 hover:text-white dark:border-white/10 dark:text-zinc-300 dark:hover:bg-emerald-500 dark:hover:text-black"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-          <Link href="/products" className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-            View all
-          </Link>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {[0, 1, 2].map((offset) => {
+              const cat = CATEGORIES[(catStart + offset) % CATEGORIES.length];
+              return (
+                <motion.div
+                  key={`${cat.name}-${catStart}`}
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.35, delay: offset * 0.05 }}
+                >
+                  <Link
+                    href={`/products?category=${encodeURIComponent(cat.name)}`}
+                    className="group relative block h-52 overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10"
+                  >
+                    <Image
+                      src={cat.image}
+                      alt={cat.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 33vw"
+                      className="object-cover transition duration-500 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                      <p className="text-base font-bold tracking-tight">{cat.name}</p>
+                      <p className="text-xs text-slate-200">{cat.desc}</p>
+                    </div>
+                  </Link>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-white/10">
+            <div className="flex gap-1.5">
+              {CATEGORIES.map((c, idx) => (
+                <button
+                  key={c.name}
+                  type="button"
+                  onClick={() => setCatStart(idx)}
+                  aria-label={`Select ${c.name}`}
+                  className={`h-1.5 rounded-full transition-all ${
+                    catStart === idx
+                      ? 'w-6 bg-emerald-600 dark:bg-emerald-400'
+                      : 'w-2 bg-slate-300 dark:bg-zinc-700'
+                  }`}
+                />
+              ))}
+            </div>
+            <Link
+              href="/products"
+              className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              View all categories →
+            </Link>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          {CATEGORIES.map((cat) => (
-            <Link
-              key={cat.name}
-              href={`/products?category=${encodeURIComponent(cat.name)}`}
-              className="group rounded-2xl border border-slate-200 bg-white p-4 text-center transition hover:-translate-y-1 hover:border-emerald-600/40 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-400/40"
-            >
-              <div className="mx-auto mb-2.5 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-2xl transition group-hover:scale-105 dark:bg-slate-800">
-                {cat.emoji}
+        {/* Right: Dynamic New Arrivals Spotlight */}
+        <div className="flex flex-col justify-between rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-emerald-950 via-emerald-900 to-black p-6 text-white shadow-xl lg:col-span-4">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-950">
+              <Sparkles className="h-3 w-3" />
+              New Arrival
+            </span>
+            {products.length > 1 && (
+              <div className="flex gap-1">
+                {products.slice(0, 4).map((p, idx) => (
+                  <button
+                    key={p._id}
+                    type="button"
+                    onClick={() => setNewIdx(idx)}
+                    aria-label={`View new product ${idx + 1}`}
+                    className={`h-1.5 rounded-full transition-all ${
+                      newIdx === idx ? 'w-5 bg-emerald-400' : 'w-1.5 bg-white/30'
+                    }`}
+                  />
+                ))}
               </div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{cat.name}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{cat.desc}</p>
-            </Link>
-          ))}
+            )}
+          </div>
+
+          {loading ? (
+            <div className="my-6 h-48 animate-pulse rounded-2xl bg-white/10" />
+          ) : products.length === 0 ? (
+            <div className="my-8 text-center text-sm text-emerald-100/70">
+              Fresh products will appear here as stores add them.
+            </div>
+          ) : (
+            (() => {
+              const latest = products[newIdx % Math.min(products.length, 4)];
+              const finalP = latest.discountedPrice || latest.price;
+              const hasDisc = Boolean(latest.discountedPrice && latest.discountedPrice < latest.price);
+              return (
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={latest._id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.3 }}
+                    className="mt-4 flex flex-1 flex-col justify-between space-y-4"
+                  >
+                    <Link
+                      href={`/products/${latest._id}`}
+                      className="group relative block h-44 overflow-hidden rounded-2xl border border-white/15 bg-black/30"
+                    >
+                      <Image
+                        src={latest.imageUrl}
+                        alt={latest.name}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 33vw"
+                        className="object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    </Link>
+
+                    <div>
+                      <p className="text-xs font-medium text-emerald-300">
+                        {latest.category} · {latest.storeName}
+                      </p>
+                      <Link
+                        href={`/products/${latest._id}`}
+                        className="mt-0.5 line-clamp-1 text-lg font-bold text-white hover:text-emerald-300"
+                      >
+                        {latest.name}
+                      </Link>
+                      <div className="mt-2 flex items-center justify-between">
+                        <div className="tabular-nums">
+                          <span className="text-xl font-extrabold text-emerald-400">৳{finalP}</span>
+                          {hasDisc && (
+                            <span className="ml-2 text-xs text-slate-300 line-through">
+                              ৳{latest.price}
+                            </span>
+                          )}
+                          <span className="ml-1.5 text-xs text-slate-300">/ {latest.unit}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void addToCart(latest._id, 1)}
+                          disabled={latest.stock < 1}
+                          className="rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-300 disabled:opacity-40"
+                        >
+                          Add to Cart
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              );
+            })()
+          )}
         </div>
       </motion.section>
 
